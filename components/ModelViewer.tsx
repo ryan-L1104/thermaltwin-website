@@ -92,17 +92,17 @@ function flowMaterial(THREE: any, color: string) {
       .replace("#include <common>", "#include <common>\nattribute float aFlow;\nvarying float vFlow;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFlow = aFlow;");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vFlow;\nuniform float uTime;\nuniform float uPeriod;")
+      .replace("#include <common>", "#include <common>\nvarying float vFlow;\nuniform float uTime;\nuniform float uPeriod;\nconst vec3 WATER = vec3(0.62, 0.93, 1.0);")
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
         float fl = fract(vFlow / uPeriod - uTime * 0.55);
         float band = smoothstep(0.0, 0.12, fl) * (1.0 - smoothstep(0.30, 0.46, fl));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), band * 0.5);`
+        diffuseColor.rgb = mix(diffuseColor.rgb, WATER, band * 0.85);`
       )
       .replace(
         "#include <emissivemap_fragment>",
-        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * band * 0.35;"
+        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += WATER * band * 0.45;"
       );
   };
   return mat;
@@ -231,7 +231,6 @@ export default function ModelViewer() {
   const hostRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [mode, setMode] = useState<"rotate" | "pan">("rotate");
-  const [hasPaths, setHasPaths] = useState(false);
   const api = useRef<{ reset: () => void; setMode: (m: "rotate" | "pan") => void } | null>(null);
 
   useEffect(() => {
@@ -337,7 +336,6 @@ export default function ModelViewer() {
           const color = (PATHS.find((p) => p.id === t.id) as { color: string }).color;
           model.add(new THREE.Mesh(t.g, flowMaterial(THREE, color)));
         }
-        if (tubes.length) setHasPaths(true);
         model.rotation.x = -Math.PI / 2;
         const holder = new THREE.Group();
         holder.add(model);
@@ -554,16 +552,6 @@ export default function ModelViewer() {
               Reset view
             </button>
           </div>
-        )}
-        {status === "ready" && hasPaths && (
-          <ul className="viewer-legend" aria-label="Coolant path colours">
-            {PATHS.map((p) => (
-              <li key={p.id}>
-                <i style={{ background: p.color }} />
-                {p.label}
-              </li>
-            ))}
-          </ul>
         )}
         {status === "ready" && (
           <p className="viewer-hint">
