@@ -51,10 +51,187 @@ async function loadOcct(): Promise<any> {
   throw new Error("Could not load the STEP reader");
 }
 
+
+/* ---------- Water flow: colours, path tracing and shader ---------- */
+
+// One solid colour per stage of the loop, in flow order (Tube 3a/3b/3c share a colour, as do 4a/4b/4c).
+const PATHS: { id: string; color: string; label: string }[] = [
+  { id: "1", color: "#2f7bff", label: "Reservoir → pump" },
+  { id: "2", color: "#00c8ff", label: "Pump → supply manifold" },
+  { id: "3", color: "#22d67a", label: "Supply manifold → water blocks" },
+  { id: "4", color: "#ffb020", label: "Water blocks → return manifold" },
+  { id: "5", color: "#ff5a3c", label: "Return manifold → radiator" },
+  { id: "6", color: "#a064ff", label: "Radiator → reservoir" },
+];
+
+const PART_WORDS: [RegExp, RegExp][] = [
+  [/reservoir/i, /reservoir/i],
+  [/pump/i, /pump/i],
+  [/manifold/i, /manifold/i],
+  [/block/i, /water\s*block|block/i],
+  [/radiator/i, /radiator/i],
+];
+const partMatcher = (text: string) => PART_WORDS.find(([w]) => w.test(text))?.[1] ?? null;
+
+// Water-flow uniforms shared by every tube
+const FLOW = { uTime: { value: 0 }, uPeriod: { value: 1 } };
+
+function flowMaterial(THREE: any, color: string) {
+  const mat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(color),
+    emissive: new THREE.Color(color),
+    emissiveIntensity: 0.14,
+    metalness: 0.05,
+    roughness: 0.35,
+    side: THREE.DoubleSide,
+  });
+  mat.onBeforeCompile = (sh: any) => {
+    sh.uniforms.uTime = FLOW.uTime;
+    sh.uniforms.uPeriod = FLOW.uPeriod;
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float aFlow;\nvarying float vFlow;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFlow = aFlow;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vFlow;\nuniform float uTime;\nuniform float uPeriod;")
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        float fl = fract(vFlow / uPeriod - uTime * 0.55);
+        float band = smoothstep(0.0, 0.12, fl) * (1.0 - smoothstep(0.30, 0.46, fl));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), band * 0.5);`
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * band * 0.35;"
+      );
+  };
+  return mat;
+}
+
+// Distance travelled along a tube's surface from one end, used to move the water bands along bends.
+function buildGraph(pos: ArrayLike<number>, idx: ArrayLike<number>) {
+  const n = pos.length / 3;
+  const ids = new Map<string, number>();
+  const w = new Int32Array(n);
+  const wp: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2];
+    const key = Math.round(x * 1e3) + "," + Math.round(y * 1e3) + "," + Math.round(z * 1e3);
+    let id = ids.get(key);
+    if (id === undefined) {
+      id = wp.length / 3;
+      ids.set(key, id);
+      wp.push(x, y, z);
+    }
+    w[i] = id;
+  }
+  const m = wp.length / 3;
+  const adj: number[][] = Array.from({ length: m }, () => []);
+  const link = (a: number, b: number) => {
+    if (a !== b) {
+      adj[a].push(b);
+      adj[b].push(a);
+    }
+  };
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = w[idx[t]], b = w[idx[t + 1]], c = w[idx[t + 2]];
+    link(a, b);
+    link(b, c);
+    link(c, a);
+  }
+  return { w, wp, adj, m };
+}
+
+function dijkstra(g: ReturnType<typeof buildGraph>, src: number): Float64Array {
+  const { wp, adj, m } = g;
+  const dist = new Float64Array(m).fill(Infinity);
+  dist[src] = 0;
+  // binary min-heap of [distance, node]
+  const hd: number[] = [0];
+  const hn: number[] = [src];
+  const swap = (i: number, j: number) => {
+    [hd[i], hd[j]] = [hd[j], hd[i]];
+    [hn[i], hn[j]] = [hn[j], hn[i]];
+  };
+  while (hd.length) {
+    const d = hd[0], u = hn[0];
+    const ld = hd.pop() as number, ln = hn.pop() as number;
+    if (hd.length) {
+      hd[0] = ld;
+      hn[0] = ln;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1;
+        let s = i;
+        if (l < hd.length && hd[l] < hd[s]) s = l;
+        if (r < hd.length && hd[r] < hd[s]) s = r;
+        if (s === i) break;
+        swap(i, s);
+        i = s;
+      }
+    }
+    if (d > dist[u]) continue;
+    for (const v of adj[u]) {
+      const dx = wp[3 * u] - wp[3 * v], dy = wp[3 * u + 1] - wp[3 * v + 1], dz = wp[3 * u + 2] - wp[3 * v + 2];
+      const nd = d + Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (nd < dist[v]) {
+        dist[v] = nd;
+        hd.push(nd);
+        hn.push(v);
+        let i = hd.length - 1;
+        while (i > 0) {
+          const p = (i - 1) >> 1;
+          if (hd[p] <= hd[i]) break;
+          swap(i, p);
+          i = p;
+        }
+      }
+    }
+  }
+  return dist;
+}
+
+const farthest = (d: Float64Array) => {
+  let best = 0, bd = -1;
+  for (let i = 0; i < d.length; i++) if (isFinite(d[i]) && d[i] > bd) { bd = d[i]; best = i; }
+  return best;
+};
+
+/** Per-vertex distance from the tube's upstream end, so the water bands travel in the direction of flow. */
+function flowAttribute(
+  THREE: any,
+  pos: ArrayLike<number>,
+  idx: ArrayLike<number>,
+  from: RegExp | null,
+  to: RegExp | null,
+  anchors: { name: string; box: any }[]
+): Float32Array {
+  const g = buildGraph(pos, idx);
+  const a = farthest(dijkstra(g, 0)); // one end of the tube
+  const da = dijkstra(g, a);
+  const b = farthest(da); // the other end
+  const near = (re: RegExp | null, v: number) => {
+    if (!re) return Infinity;
+    const p = new THREE.Vector3(g.wp[3 * v], g.wp[3 * v + 1], g.wp[3 * v + 2]);
+    let best = Infinity;
+    for (const an of anchors) if (re.test(an.name)) best = Math.min(best, an.box.distanceToPoint(p));
+    return best;
+  };
+  const startIsA = near(from, a) + near(to, b) <= near(from, b) + near(to, a);
+  const ds = startIsA ? da : dijkstra(g, b);
+  const out = new Float32Array(pos.length / 3);
+  for (let i = 0; i < out.length; i++) {
+    const d = ds[g.w[i]];
+    out[i] = isFinite(d) ? d : 0;
+  }
+  return out;
+}
+
 export default function ModelViewer() {
   const hostRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [mode, setMode] = useState<"rotate" | "pan">("rotate");
+  const [hasPaths, setHasPaths] = useState(false);
   const api = useRef<{ reset: () => void; setMode: (m: "rotate" | "pan") => void } | null>(null);
 
   useEffect(() => {
@@ -111,8 +288,11 @@ export default function ModelViewer() {
         scene.add(key);
         scene.add(new THREE.HemisphereLight(0xcfefff, 0x0a1f2a, 0.6));
 
-        // 3. Build meshes (STEP is Z-up, three.js is Y-up)
+        // 3. Build meshes (STEP is Z-up, three.js is Y-up).
+        //    Tubes get a solid colour per stage and an animated water flow; everything else keeps its CAD colour.
         const model = new THREE.Group();
+        const tubes: { g: any; m: any; id: string; label: string }[] = [];
+        const anchors: { name: string; box: any }[] = [];
         for (const m of result.meshes as any[]) {
           const g = new THREE.BufferGeometry();
           g.setAttribute("position", new THREE.Float32BufferAttribute(m.attributes.position.array, 3));
@@ -121,6 +301,14 @@ export default function ModelViewer() {
           }
           g.setIndex(new THREE.BufferAttribute(Uint32Array.from(m.index.array), 1));
           if (!m.attributes.normal) g.computeVertexNormals();
+          const name: string = String(m.name || "");
+          const tube = /^\s*tube\s*(\d+)/i.exec(name);
+          if (tube && PATHS.some((p) => p.id === tube[1])) {
+            tubes.push({ g, m, id: tube[1], label: name });
+            continue;
+          }
+          g.computeBoundingBox();
+          if (name) anchors.push({ name, box: g.boundingBox.clone() });
           const mat = new THREE.MeshStandardMaterial({
             metalness: 0.25,
             roughness: 0.5,
@@ -130,6 +318,26 @@ export default function ModelViewer() {
           else mat.color.set(0x9fb4c8);
           model.add(new THREE.Mesh(g, mat));
         }
+        for (const t of tubes) {
+          try {
+            const sides = /:\s*(.+?)\s+to\s+(.+)$/i.exec(t.label);
+            const flow = flowAttribute(
+              THREE,
+              t.m.attributes.position.array,
+              t.m.index.array,
+              sides ? partMatcher(sides[1]) : null,
+              sides ? partMatcher(sides[2]) : null,
+              anchors
+            );
+            t.g.setAttribute("aFlow", new THREE.Float32BufferAttribute(flow, 1));
+          } catch (e) {
+            console.warn("Could not trace flow for", t.label, e);
+            t.g.setAttribute("aFlow", new THREE.Float32BufferAttribute(new Float32Array(t.m.attributes.position.array.length / 3), 1));
+          }
+          const color = (PATHS.find((p) => p.id === t.id) as { color: string }).color;
+          model.add(new THREE.Mesh(t.g, flowMaterial(THREE, color)));
+        }
+        if (tubes.length) setHasPaths(true);
         model.rotation.x = -Math.PI / 2;
         const holder = new THREE.Group();
         holder.add(model);
@@ -140,6 +348,8 @@ export default function ModelViewer() {
         const size = box.getSize(new THREE.Vector3());
         holder.position.sub(center); // model centred on the origin
         const radius = size.length() / 2;
+        FLOW.uPeriod.value = radius * 0.09; // spacing of the water bands
+        const slowFlow = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
         // Workplane under the model: a faint tinted sheet, a measured grid (round-number cells, in mm) and an outline
         const ice = new THREE.Color(
@@ -255,6 +465,7 @@ export default function ModelViewer() {
             controls.target.lerpVectors(glide.fromT, homeTarget, k);
             if (t >= 1) glide = null;
           }
+          FLOW.uTime.value = (performance.now() / 1000) * (slowFlow ? 0.25 : 1);
           controls.update();
           renderer.render(scene, camera);
         };
@@ -344,9 +555,19 @@ export default function ModelViewer() {
             </button>
           </div>
         )}
+        {status === "ready" && hasPaths && (
+          <ul className="viewer-legend" aria-label="Coolant path colours">
+            {PATHS.map((p) => (
+              <li key={p.id}>
+                <i style={{ background: p.color }} />
+                {p.label}
+              </li>
+            ))}
+          </ul>
+        )}
         {status === "ready" && (
           <p className="viewer-hint">
-            Drag to rotate · right-drag or two fingers to pan · scroll to zoom · the view resets after 15 s
+            Drag to rotate · right-drag or two fingers to pan · scroll to zoom · bright bands show the water flowing · the view resets after 15 s
           </p>
         )}
       </div>
