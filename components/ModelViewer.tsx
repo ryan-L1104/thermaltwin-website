@@ -54,14 +54,16 @@ async function loadOcct(): Promise<any> {
 
 /* ---------- Water flow: colours, path tracing and shader ---------- */
 
-// One solid colour per stage of the loop, in flow order (Tube 3a/3b/3c share a colour, as do 4a/4b/4c).
+// Every tube is the same water blue; the bands that travel along them are a paler blue (see WATER in the shader).
+// Tube number -> label, in flow order. Change `color` per entry to colour-code the paths again.
+const WATER_BLUE = "#1c9bff";
 const PATHS: { id: string; color: string; label: string }[] = [
-  { id: "1", color: "#2f7bff", label: "Reservoir → pump" },
-  { id: "2", color: "#00c8ff", label: "Pump → supply manifold" },
-  { id: "3", color: "#22d67a", label: "Supply manifold → water blocks" },
-  { id: "4", color: "#ffb020", label: "Water blocks → return manifold" },
-  { id: "5", color: "#ff5a3c", label: "Return manifold → radiator" },
-  { id: "6", color: "#a064ff", label: "Radiator → reservoir" },
+  { id: "1", color: WATER_BLUE, label: "Reservoir → pump" },
+  { id: "2", color: WATER_BLUE, label: "Pump → supply manifold" },
+  { id: "3", color: WATER_BLUE, label: "Supply manifold → water blocks" },
+  { id: "4", color: WATER_BLUE, label: "Water blocks → return manifold" },
+  { id: "5", color: WATER_BLUE, label: "Return manifold → radiator" },
+  { id: "6", color: WATER_BLUE, label: "Radiator → reservoir" },
 ];
 
 const PART_WORDS: [RegExp, RegExp][] = [
