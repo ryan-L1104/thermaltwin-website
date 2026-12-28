@@ -145,6 +145,10 @@ export default function ModelViewer() {
         const ice = new THREE.Color(
           getComputedStyle(document.documentElement).getPropertyValue("--ice").trim() || "#6fe0f2"
         );
+        // Lines and sheet use the text colour (light on the dark stage, dark on the light one) so they always contrast with the background
+        const ink = new THREE.Color(
+          getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#e4f6fa"
+        );
         const floorY = -size.y / 2;
         const footprint = Math.max(size.x, size.z) * 1.7;
         const raw = footprint / 16;
@@ -155,23 +159,23 @@ export default function ModelViewer() {
         const sheet = new THREE.Mesh(
           new THREE.PlaneGeometry(span, span),
           new THREE.MeshBasicMaterial({
-            color: ice,
+            color: ink,
             transparent: true,
-            opacity: 0.07,
+            opacity: 0.12,
             side: THREE.DoubleSide,
             depthWrite: false,
           })
         );
         sheet.rotation.x = -Math.PI / 2;
         sheet.position.y = floorY - radius * 0.002;
-        const grid = new THREE.GridHelper(span, cells, ice, ice);
+        const grid = new THREE.GridHelper(span, cells, ice, ink);
         grid.position.y = floorY - radius * 0.001;
         (grid.material as any).transparent = true;
-        (grid.material as any).opacity = 0.3;
+        (grid.material as any).opacity = 0.55;
         (grid.material as any).depthWrite = false;
         const outline = new THREE.LineSegments(
           new THREE.EdgesGeometry(new THREE.PlaneGeometry(span, span)),
-          new THREE.LineBasicMaterial({ color: ice, transparent: true, opacity: 0.85 })
+          new THREE.LineBasicMaterial({ color: ice })
         );
         outline.rotation.x = -Math.PI / 2;
         outline.position.y = floorY - radius * 0.001;
