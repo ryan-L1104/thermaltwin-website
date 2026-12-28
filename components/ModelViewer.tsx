@@ -141,6 +141,44 @@ export default function ModelViewer() {
         holder.position.sub(center); // model centred on the origin
         const radius = size.length() / 2;
 
+        // Workplane under the model: a faint tinted sheet, a measured grid (round-number cells, in mm) and an outline
+        const ice = new THREE.Color(
+          getComputedStyle(document.documentElement).getPropertyValue("--ice").trim() || "#6fe0f2"
+        );
+        const floorY = -size.y / 2;
+        const footprint = Math.max(size.x, size.z) * 1.7;
+        const raw = footprint / 16;
+        const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+        const cell = [1, 2, 5, 10].map((k) => k * pow).find((c) => c >= raw) as number;
+        const cells = Math.max(8, Math.ceil(footprint / cell / 2) * 2);
+        const span = cells * cell;
+        const sheet = new THREE.Mesh(
+          new THREE.PlaneGeometry(span, span),
+          new THREE.MeshBasicMaterial({
+            color: ice,
+            transparent: true,
+            opacity: 0.07,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+          })
+        );
+        sheet.rotation.x = -Math.PI / 2;
+        sheet.position.y = floorY - radius * 0.002;
+        const grid = new THREE.GridHelper(span, cells, ice, ice);
+        grid.position.y = floorY - radius * 0.001;
+        (grid.material as any).transparent = true;
+        (grid.material as any).opacity = 0.3;
+        (grid.material as any).depthWrite = false;
+        const outline = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.PlaneGeometry(span, span)),
+          new THREE.LineBasicMaterial({ color: ice, transparent: true, opacity: 0.85 })
+        );
+        outline.rotation.x = -Math.PI / 2;
+        outline.position.y = floorY - radius * 0.001;
+        const workplane = new THREE.Group();
+        workplane.add(sheet, grid, outline);
+        scene.add(workplane);
+
         // 4. Camera + controls, with a fixed home view
         const camera = new THREE.PerspectiveCamera(38, 1, radius / 100, radius * 40);
         const fitDist = radius / Math.sin((camera.fov * Math.PI) / 360) * 0.92;
@@ -153,6 +191,7 @@ export default function ModelViewer() {
         controls.enableDamping = true;
         controls.dampingFactor = 0.08;
         controls.screenSpacePanning = true;
+        controls.maxPolarAngle = Math.PI * 0.495; // stay above the workplane
         controls.minDistance = radius * 0.15;
         controls.maxDistance = radius * 6;
         controls.update();
@@ -230,6 +269,10 @@ export default function ModelViewer() {
               o.geometry.dispose();
               o.material.dispose();
             }
+          });
+          workplane.traverse((o: any) => {
+            o.geometry?.dispose();
+            o.material?.dispose();
           });
           renderer.dispose();
           canvas.remove();
