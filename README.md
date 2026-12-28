@@ -37,3 +37,11 @@ Fonts (Chakra Petch and IBM Plex Sans) load through `next/font/google`, so they 
 ## Deploy
 
 Push to GitHub and import the repo in Vercel; no settings are needed.
+
+## 3D model
+
+The test-rig model lives at `public/models/thermaltwin-loop.step` and is read in the
+browser by OpenCascade (`occt-import-js`). To update it, replace that file with a new
+STEP export and push. `npm install` copies the STEP reader into `public/vendor/`
+(see `scripts/copy-occt.mjs`); if that copy is missing the site falls back to a CDN.
+The viewer is `components/ModelViewer.tsx` (reset delay: `RESET_AFTER_MS`).
