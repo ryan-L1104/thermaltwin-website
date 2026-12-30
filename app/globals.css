@@ -141,6 +141,8 @@ footer { position: relative; z-index: 1; }
 
 /* Process */
 .lead { margin-top: 24px; color: var(--mute); }
+#process h2, #process .lead { text-align: center; }
+#process .lead { margin-inline: auto; }
 .hd { font-size: 22px; font-weight: 600; margin-top: 44px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px; align-items: start; }
 .fix { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
