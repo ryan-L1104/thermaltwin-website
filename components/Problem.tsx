@@ -2,7 +2,7 @@ const stats = [
   { big: "300,000", text: "gallons of water per day at a large data center" },
   { big: "2×", text: "data center electricity use expected by 2030 (IEA)" },
   {
-    big: "105°F",
+    big: "41°C",
     text: "the most a transistor can run at before it slows down or breaks",
   },
 ];
@@ -19,14 +19,14 @@ export default function Problem() {
       <div
         className="scale"
         role="img"
-        aria-label="Temperature scale from 64 to 115 degrees Fahrenheit with a 105 degree chip limit"
+        aria-label="Temperature scale from 18 to 46 degrees Celsius with a 41 degree chip limit"
       >
         <div className="bar">
-          <i style={{ left: "78%" }}>105°F chip limit</i>
+          <i style={{ left: "82%" }}>41°C chip limit</i>
         </div>
         <div className="ends">
-          <span>64°F</span>
-          <span>115°F</span>
+          <span>18°C</span>
+          <span>46°C</span>
         </div>
       </div>
       <div className="grid3">
