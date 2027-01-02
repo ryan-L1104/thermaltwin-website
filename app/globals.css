@@ -128,7 +128,7 @@ footer { position: relative; z-index: 1; }
 .rate ul { list-style: none; margin: 0; padding: 16px 0 0; border-top: 1px solid var(--line); display: grid; gap: 8px; color: var(--mute); font-size: 15px; }
 .rate li b { color: var(--ink); font-weight: 600; }
 .cmp-wrap { margin-top: 48px; overflow-x: auto; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 75%, transparent); backdrop-filter: blur(8px); }
-.cmp { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 15px; }
+.cmp { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 15px; }
 .cmp th, .cmp td { text-align: left; padding: 14px 18px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .cmp tbody tr:last-child > * { border-bottom: 0; }
 .cmp thead th { font: 500 13px var(--font-display), sans-serif; color: var(--mute); }
