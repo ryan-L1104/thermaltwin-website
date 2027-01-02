@@ -94,9 +94,7 @@ export default function Data() {
       </div>
 
       <p className="note">
-        Source: our controller comparison graphs. Unit rate = reduction in time above 20&nbsp;°C ÷ extra pump
-        duty (percentage points, full run). Pump duty is commanded pump PWM, not measured energy or water.
-        20&nbsp;°C is an illustrative target temperature; heat exposure is the area above it (°C·s).
+        Results from our scaled model, which used 20&nbsp;°C as the reference target temperature.
       </p>
     </section>
   );
