@@ -34,15 +34,14 @@ export default function Data() {
         <article className="rate">
           <h3>Predictive vs. reactive</h3>
           <div className="big">5.1 s</div>
-          <p className="unit">less time above the 20&nbsp;°C target for every extra 1 point of pump duty</p>
+          <p className="unit">less time above the 20&nbsp;°C target for every extra 1% of pump duty</p>
           <ul>
             <li>
-              <b>Costs</b> +5.7 points of pump duty (65.2% vs 59.4%), or 9.7% more
+              <b>Costs</b> 5.7% more pump duty (65.2% vs 59.4%)
             </li>
             <li>
-              <b>Returns</b> 29.3 s less above target (60.8 s → 31.5 s), or 48% less
+              <b>Returns</b> 29.3 seconds less spent above target temperature (60.8 s → 31.5 s)
             </li>
-            <li>Each extra 1% of pump duty cuts time above target by about 5%</li>
             <li>Heat exposure falls 64% (10.20 → 3.66 °C·s)</li>
           </ul>
         </article>
@@ -50,13 +49,13 @@ export default function Data() {
         <article className="rate">
           <h3>Predictive vs. PID</h3>
           <div className="big">11.2 s</div>
-          <p className="unit">less time above the 20&nbsp;°C target, at no extra pump duty (65.2% vs 65.4%)</p>
+          <p className="unit">less time above the 20&nbsp;°C target, with no extra pump duty</p>
           <ul>
             <li>
-              <b>Costs</b> nothing: pump duty is 0.2 points lower
+              <b>Costs</b> nothing: 0.2% less pump duty (65.2% vs 65.4%)
             </li>
             <li>
-              <b>Returns</b> 26% less time above target (42.7 s → 31.5 s)
+              <b>Returns</b> 11.2 seconds less spent above target temperature (42.7 s → 31.5 s)
             </li>
             <li>Heat exposure falls 39.5% (6.05 → 3.66 °C·s)</li>
             <li>Peak temperature about 0.1 °C lower (20.19 vs 20.31 °C)</li>
