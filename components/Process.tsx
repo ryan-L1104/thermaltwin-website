@@ -13,6 +13,29 @@ const fixes = [
   },
 ];
 
+const rig = [
+  {
+    title: "Clamp",
+    text: "Cooling blocks are clamped onto the temperature sensors and the chips.",
+  },
+  {
+    title: "Heat",
+    text: "The chips heat up, standing in for a busy AI server.",
+  },
+  {
+    title: "Circulate",
+    text: "Water sits in a reservoir and is pushed around the loop by a pump. A radiator cools it back down.",
+  },
+  {
+    title: "Repeat",
+    text: "The cycle keeps going for as long as the heaters are driven by the circuit.",
+  },
+  {
+    title: "Redistribute",
+    text: "When the heaters start to differ in temperature and cooling need, the pump and our system use the triple converters to send water to the heaters that need it most.",
+  },
+];
+
 export default function Process() {
   return (
     <section id="process">
@@ -25,6 +48,17 @@ export default function Process() {
         us the ideal configuration to simulate and take data to demonstrate the
         effectiveness of ThermalTwin.
       </p>
+
+      <h3 className="hd center">How the test rig works</h3>
+      <ol className="rig">
+        {rig.map((r, i) => (
+          <li key={r.title}>
+            <span className="n">{String(i + 1).padStart(2, "0")}</span>
+            <h4>{r.title}</h4>
+            <p>{r.text}</p>
+          </li>
+        ))}
+      </ol>
 
       <ModelViewer />
 
