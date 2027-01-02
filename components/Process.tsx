@@ -20,7 +20,7 @@ const rig = [
   },
   {
     title: "Heat",
-    text: "The chips heat up, standing in for a busy AI server.",
+    text: "The chips heat up, simulating a busy AI server.",
   },
   {
     title: "Circulate",
@@ -32,7 +32,7 @@ const rig = [
   },
   {
     title: "Redistribute",
-    text: "When the heaters start to differ in temperature and cooling need, the pump and our system use the triple converters to send water to the heaters that need it most.",
+    text: "When heaters differ in temperature, the pump and triple converters send more water to the ones that need it.",
   },
 ];
 
