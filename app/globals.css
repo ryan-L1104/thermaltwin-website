@@ -3,7 +3,7 @@
 :root {
   --bg: #eef7fa; --bg2: #e0eff4; --ink: #0b2530; --mute: #4c6b77; --line: #b7d4dd;
   --ice: #0f8fa8; --mint: #12a67c; --ember: #e8643a; --card: #f8fcfd;
-  --au: 0.3;
+  --au: 0.2;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -12,13 +12,13 @@
   :root:not([data-theme="light"]) {
     --bg: #07151d; --bg2: #0a1f2a; --ink: #e4f6fa; --mute: #8fb3bf; --line: #1b3d4b;
     --ice: #6fe0f2; --mint: #8ff0c8; --ember: #ff8056; --card: #0c2430;
-    --au: 0.55;
+    --au: 0.36;
   }
 }
 :root[data-theme="dark"] {
   --bg: #07151d; --bg2: #0a1f2a; --ink: #e4f6fa; --mute: #8fb3bf; --line: #1b3d4b;
   --ice: #6fe0f2; --mint: #8ff0c8; --ember: #ff8056; --card: #0c2430;
-  --au: 0.55;
+  --au: 0.36;
 }
 
 *, *::before, *::after { box-sizing: inherit; }
